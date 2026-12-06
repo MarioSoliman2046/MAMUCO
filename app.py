@@ -19,7 +19,6 @@ from PIL import Image, UnidentifiedImageError
 st.set_page_config(
     page_title="Counterpoint Tutor",
     layout="wide",
-    initial_sidebar_state="collapsed",
 )
 
 if "ui_language" not in st.session_state:
@@ -288,6 +287,14 @@ sidebar_url = (
     if is_harmony_mode
     else "https://www.masterthescore.com/article/counterpoint"
 )
+st.sidebar.subheader(tr(sidebar_title_key))
+st.sidebar.write(tr(sidebar_text_key))
+st.sidebar.link_button(
+    tr(sidebar_link_key),
+    sidebar_url,
+    use_container_width=True,
+)
+
 background_image = (
     "https://sanramonacademyofmusic.com/wp-content/uploads/2025/01/music-theory.jpg"
     if is_harmony_mode
@@ -309,12 +316,6 @@ st.markdown(
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
       body, [data-testid="stAppViewContainer"] { direction: ltr; }
-      [data-testid="stSidebar"],
-      [data-testid="stSidebarCollapsedControl"],
-      [data-testid="stSidebarCollapseButton"],
-      [data-testid="collapsedControl"],
-      [data-testid="stExpandSidebarButton"],
-      button[aria-label="Collapse sidebar"] { display: none !important; }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
       [data-testid="stWidgetLabel"],
@@ -366,6 +367,7 @@ st.markdown(
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
       .study-guide-card {
+        display: none;
         margin: .8rem 0 1.2rem; padding: .8rem 1rem;
         border: 1px solid #b8cce0; border-radius: 12px;
         background: rgba(255,255,255,.94); color: #102a43;
@@ -374,6 +376,13 @@ st.markdown(
       }
       .study-guide-card a { color: #174f7a !important; font-weight: 700; }
       @media (max-width: 760px) {
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="collapsedControl"],
+        [data-testid="stExpandSidebarButton"],
+        button[aria-label="Collapse sidebar"] { display: none !important; }
+        .study-guide-card { display: block; }
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
           padding: 1rem .85rem 5rem !important;
