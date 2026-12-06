@@ -315,8 +315,25 @@ st.markdown(
         color: #111827;
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
-      div[data-testid="stHeading"] { text-align: center !important; width: 100%; }
-      div[data-testid="stHeading"] h1 { text-align: center !important; width: 100%; }
+      body, [data-testid="stAppViewContainer"] { direction: ltr; }
+      [data-testid="stMarkdownContainer"],
+      [data-testid="stCaptionContainer"],
+      [data-testid="stWidgetLabel"],
+      [data-testid="stAlert"],
+      [data-testid="stFileUploaderDropzone"],
+      .stButton > button,
+      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+        direction: __TEXT_DIRECTION__;
+        text-align: __TEXT_ALIGNMENT__;
+        word-break: normal;
+        overflow-wrap: break-word;
+      }
+      div[data-testid="stHeading"] { text-align: center !important; direction: __TEXT_DIRECTION__; width: 100%; }
+      div[data-testid="stHeading"] h1 {
+        text-align: center !important; direction: __TEXT_DIRECTION__; width: 100%;
+        word-break: normal !important; overflow-wrap: normal !important;
+        line-height: 1.3 !important;
+      }
       .stButton > button,
       button[data-testid="stBaseButton-secondary"],
       [data-testid="stFileUploader"] button,
@@ -342,7 +359,6 @@ st.markdown(
         background: rgba(255,255,255,.82); padding: 2rem;
         border-radius: 14px; max-width: 1400px; padding-bottom: 5rem;
       }
-      body, [data-testid="stAppViewContainer"] { direction: __DIRECTION__; }
       .app-footer {
         position: fixed; bottom: 0; left: 0; width: 100%; z-index: 999;
         padding: .7rem 1rem; text-align: center;
@@ -350,10 +366,43 @@ st.markdown(
         border-top: 1px solid #dbe3ee; font-size: .9rem;
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
+      @media (max-width: 760px) {
+        [data-testid="stAppViewContainer"] .main .block-container {
+          width: 100% !important; max-width: 100% !important;
+          padding: 1rem .85rem 5rem !important;
+          border-radius: 0;
+        }
+        [data-testid="stAppViewContainer"] { overflow-x: hidden; }
+        .stApp {
+          background-image:
+            linear-gradient(rgba(248,250,252,.84), rgba(248,250,252,.84)),
+            url('__BACKGROUND_IMAGE__');
+          background-attachment: scroll;
+          background-size: cover, auto 100vh;
+          background-position: center, center top;
+        }
+        div[data-testid="stHeading"] h1 {
+          font-size: clamp(1.65rem, 6vw, 2.15rem) !important;
+        }
+        [data-testid="stSidebar"] {
+          width: 85vw !important; min-width: 0 !important;
+          max-width: 18rem !important;
+        }
+        [data-testid="stSidebarContent"] { width: 100% !important; }
+        .stButton > button {
+          min-height: 2.6rem; height: auto; padding: .55rem .75rem;
+          white-space: normal; line-height: 1.35;
+        }
+        [data-testid="stFileUploaderDropzone"] { min-height: 7rem; }
+        .app-footer {
+          position: static; width: 100%; margin-top: 1rem;
+          font-size: .75rem; padding: .5rem .4rem; box-shadow: none;
+        }
+      }
     </style>
-    """.replace("__DIRECTION__", "rtl" if IS_ARABIC else "ltr").replace(
-        "__BACKGROUND_IMAGE__", background_image
-    ),
+    """.replace("__TEXT_DIRECTION__", "rtl" if IS_ARABIC else "ltr")
+    .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
+    .replace("__BACKGROUND_IMAGE__", background_image),
     unsafe_allow_html=True,
 )
 
