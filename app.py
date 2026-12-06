@@ -288,14 +288,6 @@ sidebar_url = (
     if is_harmony_mode
     else "https://www.masterthescore.com/article/counterpoint"
 )
-st.sidebar.subheader(tr(sidebar_title_key))
-st.sidebar.write(tr(sidebar_text_key))
-st.sidebar.link_button(
-    tr(sidebar_link_key),
-    sidebar_url,
-    use_container_width=True,
-)
-
 background_image = (
     "https://sanramonacademyofmusic.com/wp-content/uploads/2025/01/music-theory.jpg"
     if is_harmony_mode
@@ -317,6 +309,10 @@ st.markdown(
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
       body, [data-testid="stAppViewContainer"] { direction: ltr; }
+      [data-testid="stSidebar"],
+      [data-testid="stSidebarCollapsedControl"],
+      [data-testid="stSidebarCollapseButton"],
+      [data-testid="collapsedControl"] { display: none !important; }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
       [data-testid="stWidgetLabel"],
@@ -367,6 +363,14 @@ st.markdown(
         border-top: 1px solid #dbe3ee; font-size: .9rem;
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
+      .study-guide-card {
+        margin: .8rem 0 1.2rem; padding: .8rem 1rem;
+        border: 1px solid #b8cce0; border-radius: 12px;
+        background: rgba(255,255,255,.94); color: #102a43;
+        text-align: __TEXT_ALIGNMENT__; direction: __TEXT_DIRECTION__;
+        line-height: 1.6;
+      }
+      .study-guide-card a { color: #174f7a !important; font-weight: 700; }
       @media (max-width: 760px) {
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
@@ -1015,6 +1019,12 @@ st.markdown(
     else tr("intro")
 )
 st.info(tr("quality_tip"))
+st.markdown(
+    f'<div class="study-guide-card"><strong>{tr(sidebar_title_key)}</strong><br>'
+    f'{tr(sidebar_text_key)}<br><a href="{sidebar_url}" target="_blank" '
+    f'rel="noopener noreferrer">{tr(sidebar_link_key)}</a></div>',
+    unsafe_allow_html=True,
+)
 if st.session_state.tutor_mode == "Harmony":
     with st.expander(tr("harmony_rules_title")):
         st.markdown(tr("harmony_rules"))
