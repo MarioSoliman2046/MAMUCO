@@ -366,6 +366,7 @@ st.markdown(
         border-top: 1px solid #dbe3ee; font-size: .9rem;
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
+      .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
@@ -384,11 +385,24 @@ st.markdown(
         div[data-testid="stHeading"] h1 {
           font-size: clamp(1.65rem, 6vw, 2.15rem) !important;
         }
-        [data-testid="stSidebar"] {
-          width: 85vw !important; min-width: 0 !important;
-          max-width: 18rem !important;
+        /* The collapsed Streamlit sidebar can leave a narrow rail over Arabic text.
+           Hide it on phones and show its study link in the page content instead. */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="collapsedControl"] {
+          display: none !important; width: 0 !important; min-width: 0 !important;
+          max-width: 0 !important; border: 0 !important;
         }
-        [data-testid="stSidebarContent"] { width: 100% !important; }
+        .mobile-study-guide {
+          display: block; margin: .75rem 0 1rem; padding: .8rem 1rem;
+          border: 1px solid #b8cce0; border-radius: 12px;
+          background: rgba(255,255,255,.94); color: #102a43;
+          text-align: __TEXT_ALIGNMENT__; direction: __TEXT_DIRECTION__;
+          line-height: 1.6;
+        }
+        .mobile-study-guide a { color: #174f7a !important; font-weight: 700; }
         .stButton > button {
           min-height: 2.6rem; height: auto; padding: .55rem .75rem;
           white-space: normal; line-height: 1.35;
@@ -1019,6 +1033,12 @@ st.markdown(
     else tr("intro")
 )
 st.info(tr("quality_tip"))
+st.markdown(
+    f'<div class="mobile-study-guide"><strong>{tr(sidebar_title_key)}</strong><br>'
+    f'{tr(sidebar_text_key)}<br><a href="{sidebar_url}" target="_blank" '
+    f'rel="noopener noreferrer">{tr(sidebar_link_key)}</a></div>',
+    unsafe_allow_html=True,
+)
 if st.session_state.tutor_mode == "Harmony":
     with st.expander(tr("harmony_rules_title")):
         st.markdown(tr("harmony_rules"))
