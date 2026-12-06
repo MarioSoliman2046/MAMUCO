@@ -312,7 +312,9 @@ st.markdown(
       [data-testid="stSidebar"],
       [data-testid="stSidebarCollapsedControl"],
       [data-testid="stSidebarCollapseButton"],
-      [data-testid="collapsedControl"] { display: none !important; }
+      [data-testid="collapsedControl"],
+      [data-testid="stExpandSidebarButton"],
+      button[aria-label="Collapse sidebar"] { display: none !important; }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
       [data-testid="stWidgetLabel"],
