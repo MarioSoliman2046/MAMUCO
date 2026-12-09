@@ -3,3 +3,5 @@ numpy
 Pillow
 homr[cpu]
 pymupdf
+google-genai
+openai
