@@ -580,6 +580,16 @@ st.html(
       .stChatMessage * {
         color: #18324d !important;
       }
+      div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
+      .stChatMessage:has([data-testid="stChatMessageAvatarUser"]) {
+        background: #285f8f !important;
+        border-color: #285f8f !important;
+      }
+      div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) *,
+      .stChatMessage:has([data-testid="stChatMessageAvatarUser"]) * {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+      }
       div.stChatInputContainer > div {
         background: #ffffff !important;
         border: 1px solid #9eb2c7 !important;
