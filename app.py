@@ -598,14 +598,14 @@ st.html(
       }
       textarea[data-testid="stChatInput"] {
         background: transparent !important;
-        color: #18324d !important;
-        -webkit-text-fill-color: #18324d !important;
-        caret-color: #18324d !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        caret-color: #ffffff !important;
         color-scheme: light !important;
       }
       textarea[data-testid="stChatInput"]::placeholder {
-        color: #64748b !important;
-        -webkit-text-fill-color: #64748b !important;
+        color: #cbd5e1 !important;
+        -webkit-text-fill-color: #cbd5e1 !important;
         opacity: 1 !important;
       }
       div.stChatInputContainer button,
