@@ -555,7 +555,7 @@ st.markdown(
       .st-key-ai_chat_panel [data-testid="stMarkdownContainer"] {
         direction: __TEXT_DIRECTION__;
       }
-      /* Keep every chat surface light and every chat label readable. */
+      /* Streamlit may render chat input outside its container; style by widget test IDs. */
       .st-key-ai_chat_panel {
         color: #18324d !important;
         color-scheme: light;
@@ -567,23 +567,35 @@ st.markdown(
       .st-key-ai_chat_panel [data-testid="stCaptionContainer"] {
         color: #18324d !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatMessage"] {
+      .st-key-ai_chat_panel [data-testid="stChatMessage"],
+      [data-testid="stChatMessage"] {
         background: #f1f5f9 !important;
         color: #18324d !important;
-        border: 1px solid #d7e1ec;
-        border-radius: 14px;
-        padding: .65rem .8rem;
-        margin: .5rem 0;
+        border: 1px solid #d7e1ec !important;
+        border-radius: 14px !important;
+        padding: .65rem .8rem !important;
+        margin: .5rem 0 !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
-        background: #e8f2ff !important;
-        border-color: #c7dcf3;
+      .st-key-ai_chat_panel [data-testid="stChatMessage"] *,
+      [data-testid="stChatMessage"] * {
+        color: #18324d !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-assistant"]) {
-        background: #f1f5f9 !important;
+      .st-key-ai_chat_panel [data-testid="stChatInput"],
+      [data-testid="stChatInput"] {
+        background: #ffffff !important;
+        color: #18324d !important;
+        color-scheme: light !important;
+      }
+      .st-key-ai_chat_panel [data-testid="stChatInput"] [data-baseweb="textarea"],
+      [data-testid="stChatInput"] [data-baseweb="textarea"] {
+        background: #ffffff !important;
+        border: 1px solid #9eb2c7 !important;
+        border-radius: 12px !important;
+        box-shadow: none !important;
       }
       .st-key-ai_chat_panel [data-testid="stChatInput"] textarea,
-      .st-key-ai_chat_panel textarea[data-testid="stChatInputTextArea"] {
+      [data-testid="stChatInput"] textarea,
+      textarea[data-testid="stChatInputTextArea"] {
         background: #ffffff !important;
         color: #18324d !important;
         -webkit-text-fill-color: #18324d !important;
@@ -592,7 +604,8 @@ st.markdown(
         border-radius: 12px !important;
       }
       .st-key-ai_chat_panel [data-testid="stChatInput"] textarea::placeholder,
-      .st-key-ai_chat_panel textarea[data-testid="stChatInputTextArea"]::placeholder {
+      [data-testid="stChatInput"] textarea::placeholder,
+      textarea[data-testid="stChatInputTextArea"]::placeholder {
         color: #64748b !important;
         -webkit-text-fill-color: #64748b !important;
         opacity: 1 !important;
@@ -605,6 +618,11 @@ st.markdown(
       .st-key-ai_chat_panel [data-testid="stChatInput"] button:hover {
         background: #1f4f79 !important;
         border-color: #1f4f79 !important;
+      }
+      [data-testid="stChatInput"] button {
+        background: #285f8f !important;
+        color: #ffffff !important;
+        border: 1px solid #285f8f !important;
       }
       .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
