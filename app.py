@@ -563,10 +563,11 @@ st.markdown(
           position: static; width: 100%; margin-top: 1rem;
           font-size: .75rem; padding: .5rem .4rem; box-shadow: none;
         }
-        .st-key-ai_chat_toggle { right: 14px; bottom: 18px; width: 58px; height: 58px; }
+        /* Keep the launcher above Streamlit's embedded mobile toolbar. */
+        .st-key-ai_chat_toggle { right: 14px; bottom: 88px; width: 58px; height: 58px; }
         .st-key-ai_chat_toggle button { width: 58px !important; height: 58px !important; min-height: 58px !important; }
         .st-key-ai_chat_panel {
-          right: 10px; bottom: 88px; width: calc(100vw - 20px);
+          right: 10px; bottom: 158px; width: calc(100vw - 20px);
           max-height: min(72vh, 620px); padding: .65rem .75rem .8rem;
         }
       }
