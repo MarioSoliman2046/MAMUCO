@@ -270,6 +270,7 @@ TEXT = {
         "ai_title_harmony": "Rameau · Harmony Tutor",
         "ai_greeting": "Hello! Ask me about this exercise or a music-theory topic.",
         "ai_placeholder": "Ask a question in English or Arabic…",
+        "ai_thinking": "The tutor is thinking…",
         "ai_clear": "New chat",
         "ai_config_missing": "The tutor chat is not connected yet. Add the selected provider's API key to Streamlit Secrets, then try again.",
         "ai_missing_gemini": "GEMINI_API_KEY is missing from Streamlit Secrets.",
@@ -386,6 +387,7 @@ TEXT = {
         "ai_title_harmony": "رامو · مدرس الهارموني",
         "ai_greeting": "أهلًا! اسألني عن التمرين الحالي أو عن أي موضوع موسيقي.",
         "ai_placeholder": "اكتب سؤالك بالعربي أو بالإنجليزي…",
+        "ai_thinking": "المدرّس يفكر…",
         "ai_clear": "محادثة جديدة",
         "ai_config_missing": "المحادثة لم تُربط بمزوّد الذكاء الاصطناعي بعد. أضف مفتاح المزوّد المختار إلى Streamlit Secrets ثم حاول مرة أخرى.",
         "ai_missing_gemini": "لم أجد GEMINI_API_KEY في Streamlit Secrets.",
@@ -1491,6 +1493,10 @@ assistant_title = tr(
     "ai_title_harmony" if is_harmony_mode else "ai_title_counterpoint"
 )
 chat_history_key = f"ai_chat_history_{st.session_state.tutor_mode}_{active_chat_digest}"
+chat_input_version_key = (
+    f"ai_chat_input_version_{st.session_state.tutor_mode}_{active_chat_digest}"
+)
+st.session_state.setdefault(chat_input_version_key, 0)
 if st.session_state.get("ai_chat_open", False):
     with st.container(key="ai_chat_panel"):
         header_left, header_right = st.columns([5, 1])
@@ -1517,37 +1523,52 @@ if st.session_state.get("ai_chat_open", False):
             st.session_state[chat_history_key] = [
                 {"role": "assistant", "content": tr("ai_greeting")}
             ]
+            st.session_state[chat_input_version_key] += 1
             st.rerun()
 
         prompt = st.chat_input(
             tr("ai_placeholder"),
-            key=f"ai_chat_input_{st.session_state.tutor_mode}_{active_chat_digest}",
+            key=(
+                f"ai_chat_input_{st.session_state.tutor_mode}_"
+                f"{active_chat_digest}_{st.session_state[chat_input_version_key]}"
+            ),
             max_chars=1500,
             submit_mode="disable",
         )
         if prompt:
             messages.append({"role": "user", "content": prompt})
-            try:
-                if not ai_provider_is_configured():
-                    missing_key_text = (
-                        tr("ai_missing_openai")
-                        if ai_provider_name() == "openai"
-                        else tr("ai_missing_gemini")
-                    )
-                    reply = f"{tr('ai_config_missing')}\n\n{missing_key_text}"
-                else:
-                    reply = generate_ai_reply(
-                        mode=st.session_state.tutor_mode,
-                        language=LANGUAGE,
-                        history=messages,
-                        score_context=json.dumps(
-                            chat_context,
-                            ensure_ascii=False,
-                            separators=(",", ":"),
-                        ),
-                    )
-            except Exception:
-                reply = tr("ai_provider_error")
+            with st.spinner(tr("ai_thinking")):
+                try:
+                    if not ai_provider_is_configured():
+                        missing_key_text = (
+                            tr("ai_missing_openai")
+                            if ai_provider_name() == "openai"
+                            else tr("ai_missing_gemini")
+                        )
+                        reply = f"{tr('ai_config_missing')}\n\n{missing_key_text}"
+                    else:
+                        reply = generate_ai_reply(
+                            mode=st.session_state.tutor_mode,
+                            language=LANGUAGE,
+                            history=messages,
+                            score_context=json.dumps(
+                                chat_context,
+                                ensure_ascii=False,
+                                separators=(",", ":"),
+                            ),
+                        )
+                except Exception as error:
+                    error_detail = type(error).__name__
+                    missing_package = getattr(error, "name", None)
+                    if missing_package:
+                        error_detail += f": missing package {missing_package}"
+                    status_code = getattr(error, "status_code", None)
+                    if status_code is None:
+                        status_code = getattr(error, "code", None)
+                    if status_code:
+                        error_detail += f" (status {status_code})"
+                    reply = f"{tr('ai_provider_error')}\n\n`{error_detail}`"
             messages.append({"role": "assistant", "content": reply})
             st.session_state[chat_history_key] = messages[-13:]
+            st.session_state[chat_input_version_key] += 1
             st.rerun()
