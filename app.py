@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -14,6 +15,101 @@ import pymupdf
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image, UnidentifiedImageError
+
+
+def _ai_setting(name, default=""):
+    try:
+        value = st.secrets.get(name, default)
+    except Exception:
+        value = os.environ.get(name, default)
+    return value or os.environ.get(name, default)
+
+
+def ai_provider_name():
+    return str(_ai_setting("AI_PROVIDER", "gemini")).strip().lower()
+
+
+def ai_provider_is_configured():
+    provider = ai_provider_name()
+    if provider == "gemini":
+        return bool(_ai_setting("GEMINI_API_KEY"))
+    if provider == "openai":
+        return bool(_ai_setting("OPENAI_API_KEY"))
+    return False
+
+
+def generate_ai_reply(mode, language, history, score_context):
+    """Generate one music-tutor reply from the configured provider."""
+    provider = ai_provider_name()
+    language_rule = (
+        "Reply in Arabic if the student's message is Arabic, otherwise in English."
+        if language == "العربية"
+        else "Reply in English unless the student explicitly writes in Arabic."
+    )
+    instructions = f"""You are {('Rameau' if mode == 'Harmony' else 'Bach')}, a kind and precise undergraduate music tutor.
+Teach {'traditional undergraduate harmony' if mode == 'Harmony' else 'species counterpoint'}. {language_rule}
+Use the supplied score notes and rule-engine findings as the source of truth. Never invent pitches, measures, or automatic findings. If the score context is missing or note reading may be uncertain, say so and ask the student to verify the notes.
+When explaining a detected issue, use this order: name the rule, point to the measure/beat or notes when available, explain why it matters, then give one concrete way to revise it. Distinguish strict rules from common-practice preferences and mention when context can create exceptions.
+Answer directly in a supportive teaching tone. Do not claim that the exercise is correct unless the supplied rule engine explicitly says all current checks passed.
+
+Current exercise context (may be empty):
+{score_context}
+"""
+
+    if provider == "gemini":
+        api_key = _ai_setting("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("MISSING_GEMINI_API_KEY")
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=60_000),
+        )
+        contents = [
+            types.Content(
+                role="user" if message["role"] == "user" else "model",
+                parts=[types.Part.from_text(text=message["content"])],
+            )
+            for message in history[-12:]
+        ]
+        model = _ai_setting("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
+        response = client.models.generate_content(
+            model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=instructions,
+                temperature=0.35,
+                max_output_tokens=900,
+            ),
+        )
+        answer = (response.text or "").strip()
+    elif provider == "openai":
+        api_key = _ai_setting("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("MISSING_OPENAI_API_KEY")
+        from openai import OpenAI
+
+        client = OpenAI(api_key=api_key, timeout=60.0)
+        model = _ai_setting("OPENAI_CHAT_MODEL", "gpt-6.2-astra")
+        response = client.responses.create(
+            model=model,
+            instructions=instructions,
+            input=[
+                {"role": message["role"], "content": message["content"]}
+                for message in history[-12:]
+            ],
+            max_output_tokens=900,
+            store=False,
+        )
+        answer = (response.output_text or "").strip()
+    else:
+        raise RuntimeError("UNSUPPORTED_AI_PROVIDER")
+
+    if not answer:
+        raise RuntimeError("EMPTY_AI_RESPONSE")
+    return answer
 
 
 st.set_page_config(
@@ -156,6 +252,18 @@ TEXT = {
         "confirm_notes": "I checked that the recognized notes match the score.",
         "confirm_notes_warning": "Please check the extracted notes above before running the analysis.",
         "celebration": "All current checks passed — excellent work!",
+        "ai_open": "B",
+        "ai_help": "Open the music tutor chat",
+        "ai_title_counterpoint": "Bach · Counterpoint Tutor",
+        "ai_title_harmony": "Rameau · Harmony Tutor",
+        "ai_greeting": "Hello! Ask me about this exercise or a music-theory topic.",
+        "ai_placeholder": "Ask a question in English or Arabic…",
+        "ai_clear": "New chat",
+        "ai_config_missing": "The tutor chat is not connected yet. Add the selected provider's API key to Streamlit Secrets, then try again.",
+        "ai_missing_gemini": "GEMINI_API_KEY is missing from Streamlit Secrets.",
+        "ai_missing_openai": "OPENAI_API_KEY is missing from Streamlit Secrets.",
+        "ai_provider_error": "The tutor could not answer right now. Check the API key, provider limits, and connection, then try again.",
+        "ai_no_context": "No score is loaded yet. I can still answer general questions about the selected topic.",
     },
     "ar": {
         "title": "مدرس الكونتربوينت",
@@ -260,6 +368,18 @@ TEXT = {
         "confirm_notes": "راجعت النغمات المستخرجة وتأكدت أنها تطابق النوتة.",
         "confirm_notes_warning": "راجع النغمات المستخرجة أعلاه قبل تشغيل التحليل.",
         "celebration": "اجتاز التمرين جميع الفحوص الحالية — أحسنت!",
+        "ai_open": "ب",
+        "ai_help": "افتح محادثة مدرس الموسيقى",
+        "ai_title_counterpoint": "باخ · مدرس الكونتربوينت",
+        "ai_title_harmony": "رامو · مدرس الهارموني",
+        "ai_greeting": "أهلًا! اسألني عن التمرين الحالي أو عن أي موضوع موسيقي.",
+        "ai_placeholder": "اكتب سؤالك بالعربي أو بالإنجليزي…",
+        "ai_clear": "محادثة جديدة",
+        "ai_config_missing": "المحادثة لم تُربط بمزوّد الذكاء الاصطناعي بعد. أضف مفتاح المزوّد المختار إلى Streamlit Secrets ثم حاول مرة أخرى.",
+        "ai_missing_gemini": "لم أجد GEMINI_API_KEY في Streamlit Secrets.",
+        "ai_missing_openai": "لم أجد OPENAI_API_KEY في Streamlit Secrets.",
+        "ai_provider_error": "لم يتمكن المدرّس من الرد الآن. راجع المفتاح وحدود المزوّد والاتصال، ثم حاول مرة أخرى.",
+        "ai_no_context": "لم تُحمّل نوتة بعد. يمكنني مع ذلك الإجابة عن أسئلة عامة في الموضوع المختار.",
     },
 }
 
@@ -299,6 +419,11 @@ background_image = (
     "https://sanramonacademyofmusic.com/wp-content/uploads/2025/01/music-theory.jpg"
     if is_harmony_mode
     else "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/500px-Johann_Sebastian_Bach.jpg"
+)
+ai_avatar_url = (
+    "https://commons.wikimedia.org/wiki/Special:FilePath/Rameau%20recadr%C3%A9.jpg"
+    if is_harmony_mode
+    else "https://commons.wikimedia.org/wiki/Special:FilePath/JS_Bach.jpg"
 )
 
 st.markdown(
@@ -366,23 +491,34 @@ st.markdown(
         border-top: 1px solid #dbe3ee; font-size: .9rem;
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
-      .study-guide-card {
-        display: none;
-        margin: .8rem 0 1.2rem; padding: .8rem 1rem;
-        border: 1px solid #b8cce0; border-radius: 12px;
-        background: rgba(255,255,255,.94); color: #102a43;
-        text-align: __TEXT_ALIGNMENT__; direction: __TEXT_DIRECTION__;
-        line-height: 1.6;
+      .st-key-ai_chat_toggle {
+        position: fixed; right: 22px; bottom: 68px; z-index: 10010;
+        width: 64px; height: 64px;
       }
-      .study-guide-card a { color: #174f7a !important; font-weight: 700; }
+      .st-key-ai_chat_toggle button {
+        width: 64px !important; height: 64px !important; min-height: 64px !important;
+        padding: 0 !important; border-radius: 50% !important;
+        border: 3px solid #ffffff !important;
+        background-image: url('__AI_AVATAR__') !important;
+        background-size: cover !important; background-position: center 24% !important;
+        box-shadow: 0 5px 20px rgba(15,23,42,.28) !important;
+        font-size: 0 !important; color: transparent !important;
+      }
+      .st-key-ai_chat_panel {
+        position: fixed; right: 20px; bottom: 142px; z-index: 10009;
+        width: min(410px, calc(100vw - 32px)); max-height: min(68vh, 590px);
+        overflow-y: auto; padding: .85rem 1rem 1rem;
+        border: 1px solid #cbd5e1; border-radius: 18px;
+        background: rgba(255,255,255,.98);
+        box-shadow: 0 14px 44px rgba(15,23,42,.25);
+      }
+      .st-key-ai_chat_panel [data-testid="stChatMessage"],
+      .st-key-ai_chat_panel [data-testid="stChatInput"],
+      .st-key-ai_chat_panel [data-testid="stMarkdownContainer"] {
+        direction: __TEXT_DIRECTION__;
+      }
+      .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
-        [data-testid="stSidebar"],
-        [data-testid="stSidebarCollapsedControl"],
-        [data-testid="stSidebarCollapseButton"],
-        [data-testid="collapsedControl"],
-        [data-testid="stExpandSidebarButton"],
-        button[aria-label="Collapse sidebar"] { display: none !important; }
-        .study-guide-card { display: block; }
         [data-testid="stAppViewContainer"] .main .block-container {
           width: 100% !important; max-width: 100% !important;
           padding: 1rem .85rem 5rem !important;
@@ -400,6 +536,24 @@ st.markdown(
         div[data-testid="stHeading"] h1 {
           font-size: clamp(1.65rem, 6vw, 2.15rem) !important;
         }
+        /* The collapsed Streamlit sidebar can leave a narrow rail over Arabic text.
+           Hide it on phones and show its study link in the page content instead. */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="collapsedControl"] {
+          display: none !important; width: 0 !important; min-width: 0 !important;
+          max-width: 0 !important; border: 0 !important;
+        }
+        .mobile-study-guide {
+          display: block; margin: .75rem 0 1rem; padding: .8rem 1rem;
+          border: 1px solid #b8cce0; border-radius: 12px;
+          background: rgba(255,255,255,.94); color: #102a43;
+          text-align: __TEXT_ALIGNMENT__; direction: __TEXT_DIRECTION__;
+          line-height: 1.6;
+        }
+        .mobile-study-guide a { color: #174f7a !important; font-weight: 700; }
         .stButton > button {
           min-height: 2.6rem; height: auto; padding: .55rem .75rem;
           white-space: normal; line-height: 1.35;
@@ -409,11 +563,18 @@ st.markdown(
           position: static; width: 100%; margin-top: 1rem;
           font-size: .75rem; padding: .5rem .4rem; box-shadow: none;
         }
+        .st-key-ai_chat_toggle { right: 14px; bottom: 18px; width: 58px; height: 58px; }
+        .st-key-ai_chat_toggle button { width: 58px !important; height: 58px !important; min-height: 58px !important; }
+        .st-key-ai_chat_panel {
+          right: 10px; bottom: 88px; width: calc(100vw - 20px);
+          max-height: min(72vh, 620px); padding: .65rem .75rem .8rem;
+        }
       }
     </style>
     """.replace("__TEXT_DIRECTION__", "rtl" if IS_ARABIC else "ltr")
     .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
-    .replace("__BACKGROUND_IMAGE__", background_image),
+    .replace("__BACKGROUND_IMAGE__", background_image)
+    .replace("__AI_AVATAR__", ai_avatar_url),
     unsafe_allow_html=True,
 )
 
@@ -1031,7 +1192,7 @@ st.markdown(
 )
 st.info(tr("quality_tip"))
 st.markdown(
-    f'<div class="study-guide-card"><strong>{tr(sidebar_title_key)}</strong><br>'
+    f'<div class="mobile-study-guide"><strong>{tr(sidebar_title_key)}</strong><br>'
     f'{tr(sidebar_text_key)}<br><a href="{sidebar_url}" target="_blank" '
     f'rel="noopener noreferrer">{tr(sidebar_link_key)}</a></div>',
     unsafe_allow_html=True,
@@ -1096,6 +1257,13 @@ camera_capture_bytes = st.session_state.get("camera_capture_bytes")
 if camera_capture_bytes:
     score_pages.append((tr("camera_score"), camera_capture_bytes, ".png"))
 
+active_chat_digest = "general"
+chat_context = {
+    "mode": st.session_state.tutor_mode,
+    "display_language": LANGUAGE,
+    "exercise": None,
+}
+
 if score_pages:
     selected_index = st.selectbox(
         tr("select_score"),
@@ -1106,6 +1274,8 @@ if score_pages:
     image = Image.open(io.BytesIO(file_bytes)).convert("RGB")
     st.image(image, caption=score_name, use_container_width=True)
     digest = hashlib.sha256(score_name.encode("utf-8") + file_bytes).hexdigest()
+    active_chat_digest = digest
+    chat_context["exercise"] = {"name": score_name}
     bpm = st.slider(tr("tempo"), 40, 180, 100, key=f"tempo_{digest}")
 
     if st.button(tr("read_play"), type="primary", key=f"read_play_{digest}"):
@@ -1126,6 +1296,18 @@ if score_pages:
     saved = st.session_state.get("score_results", {}).get(digest)
     if saved:
         events, detected_tempo, meter = saved
+        chat_context["exercise"].update({
+            "meter": f"{meter[0]}/{meter[1]}" if meter else None,
+            "positions": len(events),
+            "notes": [
+                {
+                    "beat": round(event["beat"] + 1, 3),
+                    "upper": [midi_name(note) for note in event["upper"]],
+                    "lower": [midi_name(note) for note in event["lower"]],
+                }
+                for event in events[:100]
+            ],
+        })
         st.success(tr("success", count=len(events)))
         if meter:
             st.caption(tr("meter", beats=meter[0], unit=meter[1]))
@@ -1150,6 +1332,8 @@ if score_pages:
                 key=f"cantus_{digest}",
             )
             cantus_voice = "upper" if cantus_label == tr("upper_staff") else "lower"
+            chat_context["species"] = selected_species
+            chat_context["cantus_staff"] = cantus_voice
             notes_confirmed = st.checkbox(
                 tr("confirm_notes"), key=f"confirm_notes_{digest}"
             )
@@ -1174,6 +1358,8 @@ if score_pages:
             report = st.session_state.get("counterpoint_reports", {}).get(digest)
             if report and report[:2] == (selected_species, cantus_voice):
                 _, _, findings, aligned_positions = report
+                chat_context["counterpoint_findings"] = findings
+                chat_context["aligned_positions"] = aligned_positions
                 st.info(tr("review_note"))
                 if findings:
                     st.warning(tr(
@@ -1217,6 +1403,7 @@ if score_pages:
             )
             key_index, harmony_mode = selected_harmony_key
             tonic, _ = HARMONY_KEYS[key_index]
+            chat_context["key"] = harmony_key_label(selected_harmony_key)
             notes_confirmed = st.checkbox(
                 tr("confirm_notes"), key=f"harmony_confirm_notes_{digest}"
             )
@@ -1234,6 +1421,20 @@ if score_pages:
             harmony_report = st.session_state.get("harmony_reports", {}).get(digest)
             if harmony_report and harmony_report[0] == selected_harmony_key:
                 _, chords, parallel_findings, ending = harmony_report
+                chat_context["harmony_analysis"] = {
+                    "chords": [
+                        {
+                            "beat": round(chord_slice["beat"] + 1, 3),
+                            "label": chord_slice["label"],
+                            "roman": chord_slice["roman"],
+                            "figure": chord_slice["figure"],
+                        }
+                        for chord_slice in chords
+                        if chord_slice["chord"] is not None
+                    ],
+                    "parallel_warnings": parallel_findings,
+                    "ending": ending,
+                }
                 st.info(tr("harmony_report_note"))
                 if not any(chord_slice["chord"] for chord_slice in chords):
                     st.warning(tr("harmony_no_events"))
@@ -1273,3 +1474,70 @@ if st.session_state.tutor_mode != "Harmony":
     st.info(tr("analysis_soon"))
 st.markdown(f'<div class="app-footer">{tr("footer")}</div>', unsafe_allow_html=True)
 
+assistant_title = tr(
+    "ai_title_harmony" if is_harmony_mode else "ai_title_counterpoint"
+)
+chat_history_key = f"ai_chat_history_{st.session_state.tutor_mode}_{active_chat_digest}"
+if st.button(tr("ai_open"), key="ai_chat_toggle", help=tr("ai_help")):
+    st.session_state["ai_chat_open"] = not st.session_state.get("ai_chat_open", False)
+
+if st.session_state.get("ai_chat_open", False):
+    with st.container(key="ai_chat_panel"):
+        header_left, header_right = st.columns([5, 1])
+        with header_left:
+            st.subheader(assistant_title)
+        with header_right:
+            if st.button("×", key="ai_chat_close", help="Close chat"):
+                st.session_state["ai_chat_open"] = False
+                st.rerun()
+
+        if chat_context["exercise"] is None:
+            st.caption(tr("ai_no_context"))
+
+        messages = st.session_state.setdefault(
+            chat_history_key,
+            [{"role": "assistant", "content": tr("ai_greeting")}],
+        )
+        for message in messages:
+            avatar = ai_avatar_url if message["role"] == "assistant" else "🧑‍🎓"
+            with st.chat_message(message["role"], avatar=avatar):
+                st.markdown(message["content"])
+
+        if st.button(tr("ai_clear"), key="ai_chat_new"):
+            st.session_state[chat_history_key] = [
+                {"role": "assistant", "content": tr("ai_greeting")}
+            ]
+            st.rerun()
+
+        prompt = st.chat_input(
+            tr("ai_placeholder"),
+            key=f"ai_chat_input_{st.session_state.tutor_mode}_{active_chat_digest}",
+            max_chars=1500,
+            submit_mode="disable",
+        )
+        if prompt:
+            messages.append({"role": "user", "content": prompt})
+            try:
+                if not ai_provider_is_configured():
+                    missing_key_text = (
+                        tr("ai_missing_openai")
+                        if ai_provider_name() == "openai"
+                        else tr("ai_missing_gemini")
+                    )
+                    reply = f"{tr('ai_config_missing')}\n\n{missing_key_text}"
+                else:
+                    reply = generate_ai_reply(
+                        mode=st.session_state.tutor_mode,
+                        language=LANGUAGE,
+                        history=messages,
+                        score_context=json.dumps(
+                            chat_context,
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        ),
+                    )
+            except Exception:
+                reply = tr("ai_provider_error")
+            messages.append({"role": "assistant", "content": reply})
+            st.session_state[chat_history_key] = messages[-13:]
+            st.rerun()
