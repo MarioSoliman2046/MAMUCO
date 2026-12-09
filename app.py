@@ -458,12 +458,12 @@ background_image = (
     else "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/500px-Johann_Sebastian_Bach.jpg"
 )
 ai_avatar_url = (
-    "https://commons.wikimedia.org/wiki/Special:FilePath/Rameau%20recadr%C3%A9.jpg"
+    "https://upload.wikimedia.org/wikipedia/commons/8/8f/Rameau_recadr%C3%A9.jpg"
     if is_harmony_mode
-    else "https://commons.wikimedia.org/wiki/Special:FilePath/JS_Bach.jpg"
+    else "https://upload.wikimedia.org/wikipedia/commons/6/6a/Johann_Sebastian_Bach.jpg"
 )
 
-st.markdown(
+st.html(
     """
     <style>
       .stApp {
@@ -567,8 +567,8 @@ st.markdown(
       .st-key-ai_chat_panel [data-testid="stCaptionContainer"] {
         color: #18324d !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatMessage"],
-      [data-testid="stChatMessage"] {
+      div[data-testid="stChatMessage"],
+      .stChatMessage {
         background: #f1f5f9 !important;
         color: #18324d !important;
         border: 1px solid #d7e1ec !important;
@@ -576,53 +576,47 @@ st.markdown(
         padding: .65rem .8rem !important;
         margin: .5rem 0 !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatMessage"] *,
-      [data-testid="stChatMessage"] * {
+      div[data-testid="stChatMessage"] *,
+      .stChatMessage * {
         color: #18324d !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatInput"],
-      [data-testid="stChatInput"] {
-        background: #ffffff !important;
-        color: #18324d !important;
-        color-scheme: light !important;
-      }
-      .st-key-ai_chat_panel [data-testid="stChatInput"] [data-baseweb="textarea"],
-      [data-testid="stChatInput"] [data-baseweb="textarea"] {
+      div.stChatInputContainer > div {
         background: #ffffff !important;
         border: 1px solid #9eb2c7 !important;
         border-radius: 12px !important;
         box-shadow: none !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatInput"] textarea,
-      [data-testid="stChatInput"] textarea,
-      textarea[data-testid="stChatInputTextArea"] {
-        background: #ffffff !important;
+      textarea[data-testid="stChatInput"] {
+        background: transparent !important;
         color: #18324d !important;
         -webkit-text-fill-color: #18324d !important;
         caret-color: #18324d !important;
-        border: 1px solid #9eb2c7 !important;
-        border-radius: 12px !important;
+        color-scheme: light !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatInput"] textarea::placeholder,
-      [data-testid="stChatInput"] textarea::placeholder,
-      textarea[data-testid="stChatInputTextArea"]::placeholder {
+      textarea[data-testid="stChatInput"]::placeholder {
         color: #64748b !important;
         -webkit-text-fill-color: #64748b !important;
         opacity: 1 !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatInput"] button {
+      div.stChatInputContainer button,
+      button[data-testid="stChatInputSubmitButton"] {
         background: #285f8f !important;
         color: #ffffff !important;
         border: 1px solid #285f8f !important;
       }
-      .st-key-ai_chat_panel [data-testid="stChatInput"] button:hover {
+      div.stChatInputContainer button:hover,
+      button[data-testid="stChatInputSubmitButton"]:hover {
         background: #1f4f79 !important;
         border-color: #1f4f79 !important;
       }
-      [data-testid="stChatInput"] button {
-        background: #285f8f !important;
-        color: #ffffff !important;
-        border: 1px solid #285f8f !important;
+      [data-testid="stChatMessageAvatarAssistant"] img {
+        width: 38px !important;
+        height: 38px !important;
+        object-fit: cover !important;
+        object-position: center 22% !important;
+        border-radius: 50% !important;
+        opacity: 1 !important;
+        filter: none !important;
       }
       .mobile-study-guide { display: none; }
       @media (max-width: 760px) {
@@ -682,7 +676,6 @@ st.markdown(
     .replace("__TEXT_ALIGNMENT__", "right" if IS_ARABIC else "left")
     .replace("__BACKGROUND_IMAGE__", background_image)
     .replace("__AI_AVATAR__", ai_avatar_url),
-    unsafe_allow_html=True,
 )
 
 PITCH_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
