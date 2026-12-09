@@ -123,9 +123,21 @@ if "tutor_mode" not in st.session_state:
     st.session_state.tutor_mode = "Counterpoint"
 
 if st.session_state.ui_language == "English":
-    _, mode_column, language_column = st.columns([7, 2, 1])
+    _, ai_column, mode_column, language_column = st.columns([7, 1, 2, 1])
 else:
-    language_column, mode_column, _ = st.columns([1, 2, 7])
+    language_column, mode_column, ai_column, _ = st.columns([1, 2, 1, 7])
+
+with ai_column:
+    ai_button_label = "B" if st.session_state.ui_language == "English" else "ب"
+    ai_button_help = (
+        "Open the music tutor chat"
+        if st.session_state.ui_language == "English"
+        else "افتح محادثة مدرس الموسيقى"
+    )
+    if st.button(ai_button_label, key="ai_chat_toggle", help=ai_button_help):
+        st.session_state["ai_chat_open"] = not st.session_state.get(
+            "ai_chat_open", False
+        )
 
 with mode_column:
     next_mode = "Harmony" if st.session_state.tutor_mode == "Counterpoint" else "Counterpoint"
@@ -492,20 +504,21 @@ st.markdown(
         box-shadow: 0 -2px 12px rgba(15,23,42,.06);
       }
       .st-key-ai_chat_toggle {
-        position: fixed; right: 22px; bottom: 68px; z-index: 10010;
-        width: 64px; height: 64px;
+        display: flex; align-items: center; justify-content: center;
+        width: 56px; height: 56px;
       }
       .st-key-ai_chat_toggle button {
-        width: 64px !important; height: 64px !important; min-height: 64px !important;
+        width: 50px !important; height: 50px !important; min-height: 50px !important;
         padding: 0 !important; border-radius: 50% !important;
         border: 3px solid #ffffff !important;
         background-image: url('__AI_AVATAR__') !important;
         background-size: cover !important; background-position: center 24% !important;
+        background-color: #dbeafe !important;
         box-shadow: 0 5px 20px rgba(15,23,42,.28) !important;
         font-size: 0 !important; color: transparent !important;
       }
       .st-key-ai_chat_panel {
-        position: fixed; right: 20px; bottom: 142px; z-index: 10009;
+        position: fixed; top: 76px; right: 20px; z-index: 10009;
         width: min(410px, calc(100vw - 32px)); max-height: min(68vh, 590px);
         overflow-y: auto; padding: .85rem 1rem 1rem;
         border: 1px solid #cbd5e1; border-radius: 18px;
@@ -563,11 +576,10 @@ st.markdown(
           position: static; width: 100%; margin-top: 1rem;
           font-size: .75rem; padding: .5rem .4rem; box-shadow: none;
         }
-        /* Keep the launcher above Streamlit's embedded mobile toolbar. */
-        .st-key-ai_chat_toggle { right: 14px; bottom: 88px; width: 58px; height: 58px; }
-        .st-key-ai_chat_toggle button { width: 58px !important; height: 58px !important; min-height: 58px !important; }
+        .st-key-ai_chat_toggle { width: 48px; height: 48px; }
+        .st-key-ai_chat_toggle button { width: 44px !important; height: 44px !important; min-height: 44px !important; }
         .st-key-ai_chat_panel {
-          right: 10px; bottom: 158px; width: calc(100vw - 20px);
+          top: 72px; right: 10px; width: calc(100vw - 20px);
           max-height: min(72vh, 620px); padding: .65rem .75rem .8rem;
         }
       }
@@ -1479,9 +1491,6 @@ assistant_title = tr(
     "ai_title_harmony" if is_harmony_mode else "ai_title_counterpoint"
 )
 chat_history_key = f"ai_chat_history_{st.session_state.tutor_mode}_{active_chat_digest}"
-if st.button(tr("ai_open"), key="ai_chat_toggle", help=tr("ai_help")):
-    st.session_state["ai_chat_open"] = not st.session_state.get("ai_chat_open", False)
-
 if st.session_state.get("ai_chat_open", False):
     with st.container(key="ai_chat_panel"):
         header_left, header_right = st.columns([5, 1])
