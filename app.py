@@ -74,16 +74,39 @@ Current exercise context (may be empty):
             )
             for message in history[-12:]
         ]
-        model = _ai_setting("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
-        response = client.models.generate_content(
-            model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=instructions,
-                temperature=0.35,
-                max_output_tokens=900,
-            ),
+        primary_model = _ai_setting("GEMINI_CHAT_MODEL", "gemini-3.8-flash")
+        fallback_model = _ai_setting(
+            "GEMINI_CHAT_FALLBACK_MODEL", "gemini-3.7-flash"
         )
+        candidate_models = [primary_model]
+        if fallback_model and fallback_model != primary_model:
+            candidate_models.append(fallback_model)
+
+        response = None
+        for model_index, candidate_model in enumerate(candidate_models):
+            try:
+                response = client.models.generate_content(
+                    model=candidate_model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=instructions,
+                        temperature=0.35,
+                        max_output_tokens=900,
+                    ),
+                )
+                break
+            except Exception as error:
+                status_code = getattr(error, "status_code", None)
+                if status_code is None:
+                    status_code = getattr(error, "code", None)
+                if status_code is None and getattr(error, "response", None) is not None:
+                    status_code = getattr(error.response, "status_code", None)
+                retryable_status = status_code in {429, 500, 502, 503, 504}
+                has_fallback = model_index + 1 < len(candidate_models)
+                if not (retryable_status and has_fallback):
+                    raise
+
+        answer = (getattr(response, "text", None) or "").strip()
         answer = (response.text or "").strip()
     elif provider == "openai":
         api_key = _ai_setting("OPENAI_API_KEY")
