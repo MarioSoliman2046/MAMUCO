@@ -1630,6 +1630,37 @@ if st.session_state.get("ai_chat_open", False):
             max_chars=1500,
             submit_mode="disable",
         )
+        # Apply these styles after Streamlit creates its bottom-docked chat input.
+        st.html(
+            """
+            <style>
+              div.stChatInputContainer > div {
+                background: #24364b !important;
+                border: 1px solid #9eb2c7 !important;
+                border-radius: 12px !important;
+              }
+              textarea[data-testid="stChatInput"],
+              textarea[data-testid="stChatInputTextArea"] {
+                background: transparent !important;
+                color: #ffffff !important;
+                -webkit-text-fill-color: #ffffff !important;
+                caret-color: #ffffff !important;
+              }
+              textarea[data-testid="stChatInput"]::placeholder,
+              textarea[data-testid="stChatInputTextArea"]::placeholder {
+                color: #d6e1ed !important;
+                -webkit-text-fill-color: #d6e1ed !important;
+                opacity: 1 !important;
+              }
+              div.stChatInputContainer button,
+              button[data-testid="stChatInputSubmitButton"] {
+                background: #285f8f !important;
+                color: #ffffff !important;
+                border-color: #285f8f !important;
+              }
+            </style>
+            """
+        )
         if prompt:
             messages.append({"role": "user", "content": prompt})
             with st.spinner(tr("ai_thinking")):
