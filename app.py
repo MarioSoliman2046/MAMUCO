@@ -145,6 +145,7 @@ if "ui_language" not in st.session_state:
     st.session_state.ui_language = "English"
 if "tutor_mode" not in st.session_state:
     st.session_state.tutor_mode = "Counterpoint"
+    st.session_state.tutor_mode = "Harmony"
 
 if st.session_state.ui_language == "English":
     _, ai_column, mode_column, language_column = st.columns([7, 1, 2, 1])
