@@ -46,8 +46,9 @@ def generate_ai_reply(mode, language, history, score_context):
         if language == "العربية"
         else "Reply in English unless the student explicitly writes in Arabic."
     )
-    instructions = f"""You are {('Rameau' if mode == 'Harmony' else 'Bach')}, a kind and precise undergraduate music tutor.
-Teach {'traditional undergraduate harmony' if mode == 'Harmony' else 'species counterpoint'}. {language_rule}
+    tutor_name = "Rameau" if mode == "Harmony" else "Fux"
+    instructions = f"""You are {tutor_name}, a kind and precise undergraduate music tutor.
+Teach {'traditional undergraduate harmony' if mode == 'Harmony' else 'species counterpoint in the five-species pedagogical tradition associated with Johann Joseph Fux'}. {language_rule}
 Use the supplied score notes and rule-engine findings as the source of truth. Never invent pitches, measures, or automatic findings. If the score context is missing or note reading may be uncertain, say so and ask the student to verify the notes.
 When explaining a detected issue, use this order: name the rule, point to the measure/beat or notes when available, explain why it matters, then give one concrete way to revise it. Distinguish strict rules from common-practice preferences and mention when context can create exceptions.
 Answer directly in a supportive teaching tone. Do not claim that the exercise is correct unless the supplied rule engine explicitly says all current checks passed.
@@ -287,9 +288,9 @@ TEXT = {
         "confirm_notes": "I checked that the recognized notes match the score.",
         "confirm_notes_warning": "Please check the extracted notes above before running the analysis.",
         "celebration": "All current checks passed — excellent work!",
-        "ai_open": "B",
+        "ai_open": "F",
         "ai_help": "Open the music tutor chat",
-        "ai_title_counterpoint": "Bach · Counterpoint Tutor",
+        "ai_title_counterpoint": "Fux · Counterpoint Tutor",
         "ai_title_harmony": "Rameau · Harmony Tutor",
         "ai_greeting": "Hello! Ask me about this exercise or a music-theory topic.",
         "ai_placeholder": "Ask a question in English or Arabic…",
@@ -404,9 +405,9 @@ TEXT = {
         "confirm_notes": "راجعت النغمات المستخرجة وتأكدت أنها تطابق النوتة.",
         "confirm_notes_warning": "راجع النغمات المستخرجة أعلاه قبل تشغيل التحليل.",
         "celebration": "اجتاز التمرين جميع الفحوص الحالية — أحسنت!",
-        "ai_open": "ب",
+        "ai_open": "ف",
         "ai_help": "افتح محادثة مدرس الموسيقى",
-        "ai_title_counterpoint": "باخ · مدرس الكونتربوينت",
+        "ai_title_counterpoint": "فوكس · مدرس الكونتربوينت",
         "ai_title_harmony": "رامو · مدرس الهارموني",
         "ai_greeting": "أهلًا! اسألني عن التمرين الحالي أو عن أي موضوع موسيقي.",
         "ai_placeholder": "اكتب سؤالك بالعربي أو بالإنجليزي…",
@@ -455,12 +456,12 @@ st.sidebar.link_button(
 background_image = (
     "https://sanramonacademyofmusic.com/wp-content/uploads/2025/01/music-theory.jpg"
     if is_harmony_mode
-    else "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/500px-Johann_Sebastian_Bach.jpg"
+    else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
 ai_avatar_url = (
     "https://upload.wikimedia.org/wikipedia/commons/8/8f/Rameau_recadr%C3%A9.jpg"
     if is_harmony_mode
-    else "https://upload.wikimedia.org/wikipedia/commons/6/6a/Johann_Sebastian_Bach.jpg"
+    else "https://upload.wikimedia.org/wikipedia/commons/1/15/Portrait_of_Johann_Joseph_Fux%2C_by_Jacob_van_Schuppen.jpg"
 )
 
 st.html(
