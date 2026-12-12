@@ -137,15 +137,16 @@ Current exercise context (may be empty):
 
 
 st.set_page_config(
-    page_title="Counterpoint Tutor",
+    page_title="MMCTutor",
     layout="wide",
 )
 
 if "ui_language" not in st.session_state:
     st.session_state.ui_language = "English"
 if "tutor_mode" not in st.session_state:
-    st.session_state.tutor_mode = "Counterpoint"
     st.session_state.tutor_mode = "Harmony"
+
+st.markdown('<div class="app-brand">MMCTutor</div>', unsafe_allow_html=True)
 
 if st.session_state.ui_language == "English":
     _, ai_column, mode_column, language_column = st.columns([7, 1, 2, 1])
@@ -480,6 +481,11 @@ st.html(
       }
       [data-testid="stAppViewContainer"] { color: #111827; }
       body, [data-testid="stAppViewContainer"] { direction: ltr; }
+      .app-brand {
+        direction: ltr !important; text-align: left !important;
+        color: #102a43; font-size: 1.05rem; font-weight: 800;
+        letter-spacing: .03em; line-height: 1.2; margin: 0 0 .65rem;
+      }
       [data-testid="stMarkdownContainer"],
       [data-testid="stCaptionContainer"],
       [data-testid="stWidgetLabel"],
